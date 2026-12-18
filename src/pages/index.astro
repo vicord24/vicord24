@@ -1,0 +1,245 @@
+---
+import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import StatusPanel from '../components/StatusPanel.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import NoteCard from '../components/NoteCard.astro';
+import { PROJECTS } from '../data/projects';
+import { SITE } from '../data/site';
+import { formatDateShort, withBase } from '../lib/url';
+
+const allNotes = (await getCollection('notes')).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+const featuredNotes = allNotes.filter((n) => n.data.tier !== 'archive').slice(0, 3);
+
+const lifePosts = (await getCollection('life')).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+const latestLife = lifePosts[0];
+---
+
+<BaseLayout>
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="hero-copy reveal reveal-1">
+      <div class="hero-kicker mono">
+        <span class="diamond" aria-hidden="true"></span>
+        <span>PERSONAL LOG // {SITE.handle}</span>
+      </div>
+
+      <h1 class="hero-title">
+        Hi, I'm <span class="accent-text">Vicord.</span>
+      </h1>
+
+      <p class="hero-desc">
+        CS Junior · Emory University · Games, mods & systems.
+      </p>
+
+      <div class="hero-actions">
+        <a class="btn btn-primary" href={withBase('/projects')}>
+          <span>View Projects</span>
+          <span aria-hidden="true">→</span>
+        </a>
+        <a class="btn" href={withBase('/notes')}>Study Notes</a>
+        <a class="btn" href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">
+          GitHub ↗
+        </a>
+      </div>
+    </div>
+
+    <StatusPanel />
+  </section>
+
+  <!-- Featured Projects -->
+  <section class="section-block reveal reveal-3">
+    <div class="section-head">
+      <div class="section-title-group">
+        <span class="section-kicker">01</span>
+        <h2 class="section-title">Featured Projects</h2>
+      </div>
+      <a class="section-link" href={withBase('/projects')}>All projects →</a>
+    </div>
+
+    <div class="grid-3">
+      {PROJECTS.slice(0, 3).map((project) => <ProjectCard project={project} />)}
+    </div>
+  </section>
+
+  <!-- Technical Notes -->
+  <section class="section-block reveal reveal-4">
+    <div class="section-head">
+      <div class="section-title-group">
+        <span class="section-kicker">02</span>
+        <h2 class="section-title">Selected Notes</h2>
+      </div>
+      <a class="section-link" href={withBase('/notes')}>Browse all ({allNotes.length}) →</a>
+    </div>
+
+    <div class="grid-2">
+      {
+        featuredNotes.map((note) => (
+          <NoteCard
+            href={`/notes/${note.id}`}
+            title={note.data.title}
+            date={note.data.date}
+            desc={note.data.desc}
+            tags={note.data.tags}
+            featured={note.data.tier === 'featured'}
+            course={note.data.course}
+          />
+        ))
+      }
+
+      {
+        latestLife && (
+          <a class="life-teaser glass-panel glass-interactive" href={withBase(`/life/${latestLife.id}`)}>
+            {latestLife.data.cover && (
+              <div class="teaser-media">
+                <Image
+                  src={latestLife.data.cover}
+                  alt={latestLife.data.title}
+                  width={480}
+                  height={280}
+                  class="teaser-img"
+                />
+              </div>
+            )}
+            <div class="teaser-body">
+              <div class="teaser-meta mono">
+                <span>OFF-DUTY · {formatDateShort(latestLife.data.date)}</span>
+                <span class="tag">Life</span>
+              </div>
+              <h3 class="teaser-title">{latestLife.data.title}</h3>
+              <p class="teaser-desc">{latestLife.data.desc}</p>
+            </div>
+          </a>
+        )
+      }
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.95fr);
+    gap: 36px;
+    align-items: center;
+    padding-top: 12px;
+  }
+
+  .hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 0.74rem;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+
+  .hero-title {
+    margin: 0;
+    font-size: clamp(2rem, 4vw, 2.95rem);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+  }
+
+  .accent-text {
+    color: var(--accent);
+  }
+
+  .hero-desc {
+    margin: 18px 0 0;
+    max-width: 54ch;
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--text-muted);
+  }
+
+  .hero-actions {
+    margin-top: 26px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .life-teaser {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr);
+    overflow: hidden;
+    height: 100%;
+  }
+
+  .teaser-media {
+    position: relative;
+    overflow: hidden;
+    border-right: 1px solid var(--border);
+  }
+
+  .teaser-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s var(--ease-ui);
+  }
+
+  .life-teaser:hover .teaser-img {
+    transform: scale(1.05);
+  }
+
+  .teaser-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .teaser-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.72rem;
+    color: var(--text-soft);
+  }
+
+  .teaser-title {
+    margin: 0;
+    font-size: 1.06rem;
+    font-weight: 600;
+    transition: color 0.2s var(--ease-ui);
+  }
+
+  .life-teaser:hover .teaser-title {
+    color: var(--accent);
+  }
+
+  .teaser-desc {
+    margin: 0;
+    font-size: 0.89rem;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 860px) {
+    .hero {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .life-teaser {
+      grid-template-columns: 1fr;
+    }
+    .teaser-media {
+      border-right: 0;
+      border-bottom: 1px solid var(--border);
+      height: 160px;
+    }
+  }
+</style>

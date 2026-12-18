@@ -1,0 +1,105 @@
+<div id="img-lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="Image preview">
+  <button id="lightbox-close" class="lightbox-close" type="button" aria-label="Close preview">
+    ×
+  </button>
+  <img id="lightbox-img" src="" alt="" />
+  <p id="lightbox-caption" class="lightbox-caption mono"></p>
+</div>
+
+<style>
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px;
+    background: rgba(10, 14, 20, 0.84);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .lightbox[hidden] {
+    display: none;
+  }
+
+  .lightbox img {
+    max-width: min(92vw, 1180px);
+    max-height: 82vh;
+    object-fit: contain;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+  }
+
+  .lightbox-caption {
+    margin: 0;
+    color: rgba(232, 237, 244, 0.8);
+    font-size: 0.78rem;
+  }
+
+  .lightbox-close {
+    position: fixed;
+    top: 18px;
+    right: 22px;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color 0.2s, background-color 0.2s;
+  }
+
+  .lightbox-close:hover {
+    border-color: var(--accent-bright);
+    background: var(--accent-soft);
+  }
+</style>
+
+<script>
+  function setupLightbox() {
+    const box = document.getElementById('img-lightbox');
+    const imgEl = document.getElementById('lightbox-img') as HTMLImageElement | null;
+    const captionEl = document.getElementById('lightbox-caption');
+    const closeBtn = document.getElementById('lightbox-close');
+    if (!box || !imgEl || !captionEl || !closeBtn) return;
+
+    const close = () => {
+      box.setAttribute('hidden', '');
+      imgEl.src = '';
+    };
+
+    if (!box.dataset.bound) {
+      box.dataset.bound = '1';
+      closeBtn.addEventListener('click', close);
+      box.addEventListener('click', (e) => {
+        if (e.target === box) close();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !box.hasAttribute('hidden')) close();
+      });
+    }
+
+    document.querySelectorAll('.prose img').forEach((node) => {
+      const target = node as HTMLImageElement;
+      if (target.dataset.lbBound) return;
+      target.dataset.lbBound = '1';
+      target.addEventListener('click', () => {
+        imgEl.src = target.currentSrc || target.src;
+        imgEl.alt = target.alt || '';
+        captionEl.textContent = target.alt || '';
+        box.removeAttribute('hidden');
+      });
+    });
+  }
+
+  setupLightbox();
+  document.addEventListener('astro:page-load', setupLightbox);
+</script>

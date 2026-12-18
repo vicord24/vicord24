@@ -1,0 +1,390 @@
+<div class="ambient-hud" aria-hidden="true" transition:persist="ambient-hud">
+  <!-- Dual-scale blueprint projection grid with soft edge fade -->
+  <div class="hud-grid"></div>
+
+  <!-- Soft holographic light shafts -->
+  <div class="hud-beam hud-beam-1"></div>
+  <div class="hud-beam hud-beam-2"></div>
+
+  <!-- Top-right SAO circular orbital ring system -->
+  <svg class="hud-rings hud-rings-tr" viewBox="0 0 640 640" fill="none">
+    <circle cx="320" cy="320" r="290" stroke="currentColor" stroke-width="0.9" opacity="0.22" />
+    <circle cx="320" cy="320" r="236" stroke="currentColor" stroke-width="1" opacity="0.28" />
+    <circle cx="320" cy="320" r="176" stroke="currentColor" stroke-width="0.8" opacity="0.24" />
+    <circle cx="320" cy="320" r="118" stroke="currentColor" stroke-width="1" opacity="0.26" />
+
+    <g class="spin-slow">
+      <circle
+        cx="320"
+        cy="320"
+        r="263"
+        stroke="currentColor"
+        stroke-width="1.2"
+        stroke-dasharray="4 14 26 14"
+        opacity="0.4"
+      />
+      <circle
+        cx="320"
+        cy="320"
+        r="263"
+        stroke="currentColor"
+        stroke-width="3"
+        stroke-dasharray="1 40.3"
+        opacity="0.32"
+      />
+    </g>
+
+    <g class="spin-reverse">
+      <path
+        d="M320 114 A206 206 0 0 1 509 239"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        opacity="0.42"
+      />
+      <path
+        d="M320 526 A206 206 0 0 1 131 401"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        opacity="0.3"
+      />
+      <rect x="316" y="110" width="8" height="8" transform="rotate(45 320 114)" fill="currentColor" opacity="0.55" />
+      <rect x="316" y="522" width="8" height="8" transform="rotate(45 320 526)" fill="currentColor" opacity="0.4" />
+    </g>
+
+    <line x1="320" y1="22" x2="320" y2="86" stroke="currentColor" stroke-width="0.9" opacity="0.25" />
+    <line x1="554" y1="320" x2="618" y2="320" stroke="currentColor" stroke-width="0.9" opacity="0.25" />
+  </svg>
+
+  <!-- Subtle bottom-left secondary arc -->
+  <svg class="hud-rings hud-rings-bl" viewBox="0 0 480 480" fill="none">
+    <circle cx="240" cy="240" r="210" stroke="currentColor" stroke-width="0.9" opacity="0.18" />
+    <circle
+      cx="240"
+      cy="240"
+      r="168"
+      stroke="currentColor"
+      stroke-width="1.1"
+      stroke-dasharray="6 18"
+      opacity="0.3"
+      class="spin-slow"
+    />
+    <path
+      d="M240 60 A180 180 0 0 1 405 168"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      opacity="0.32"
+      class="spin-reverse"
+    />
+  </svg>
+
+  <!-- Prominent multi-faceted SAO shattered crystal shards -->
+  <div id="shard-parallax" class="shard-parallax">
+  <svg class="hud-shards" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
+    <defs>
+      <linearGradient id="shard-grad-a" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="var(--shard-hi)" stop-opacity="0.58" />
+        <stop offset="55%" stop-color="currentColor" stop-opacity="0.2" />
+        <stop offset="100%" stop-color="currentColor" stop-opacity="0.04" />
+      </linearGradient>
+      <linearGradient id="shard-grad-b" x1="1" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--shard-hi)" stop-opacity="0.48" />
+        <stop offset="100%" stop-color="currentColor" stop-opacity="0.06" />
+      </linearGradient>
+    </defs>
+
+    <!-- Upper-left shatter cluster (cleared away from hero kicker text) -->
+    <g class="drift-a">
+      <polygon points="18,136 106,94 84,202" fill="url(#shard-grad-a)" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.62" />
+      <line x1="18" y1="136" x2="84" y2="202" stroke="var(--shard-hi)" stroke-width="1" opacity="0.7" />
+      <polygon points="106,94 124,126 84,202" fill="url(#shard-grad-b)" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.48" />
+
+      <polygon points="134,74 174,58 154,108" fill="url(#shard-grad-a)" stroke="currentColor" stroke-width="1.1" stroke-opacity="0.58" />
+      <polygon points="8,214 58,200 38,256" fill="url(#shard-grad-b)" stroke="currentColor" stroke-width="1" stroke-opacity="0.5" />
+
+      <polygon points="88,236 116,224 104,254" fill="url(#shard-grad-a)" stroke="currentColor" stroke-width="0.95" stroke-opacity="0.52" />
+      <polygon points="182,108 200,98 192,122" fill="currentColor" fill-opacity="0.28" stroke="var(--shard-hi)" stroke-width="0.8" />
+      <polygon points="62,76 78,64 74,86" fill="currentColor" fill-opacity="0.34" />
+    </g>
+
+    <!-- Mid-left floating shards -->
+    <g class="drift-b">
+      <polygon points="26,448 86,406 72,492" fill="url(#shard-grad-a)" stroke="currentColor" stroke-width="1.15" stroke-opacity="0.56" />
+      <polygon points="86,406 106,442 72,492" fill="url(#shard-grad-b)" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.4" />
+      <polygon points="98,376 126,360 118,392" fill="url(#shard-grad-a)" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.48" />
+      <polygon points="102,492 128,484 114,514" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.46" />
+      <polygon points="46,530 62,520 56,542" fill="var(--shard-hi)" fill-opacity="0.42" />
+    </g>
+
+    <!-- Lower-left crystal scatter -->
+    <g class="drift-c">
+      <polygon points="16,748 118,694 94,798" fill="url(#shard-grad-a)" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.6" />
+      <polygon points="118,694 148,732 94,798" fill="url(#shard-grad-b)" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.45" />
+      <polygon points="154,658 202,638 178,688" fill="url(#shard-grad-a)" stroke="currentColor" stroke-width="1" stroke-opacity="0.5" />
+      <polygon points="222,686 244,672 236,700" fill="currentColor" fill-opacity="0.3" stroke="var(--shard-hi)" stroke-width="0.7" />
+      <polygon points="184,746 218,732 204,768" fill="url(#shard-grad-b)" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.44" />
+      <polygon points="122,824 142,812 136,838" fill="var(--shard-hi)" fill-opacity="0.4" />
+    </g>
+
+    <!-- Upper-right shatter stream (trailing from orbital rings) -->
+    <g class="drift-c">
+      <polygon points="1216,96 1272,62 1256,130" fill="url(#shard-grad-a)" stroke="currentColor" stroke-width="1.05" stroke-opacity="0.52" />
+      <polygon points="1292,126 1358,86 1336,170" fill="url(#shard-grad-b)" stroke="currentColor" stroke-width="1.15" stroke-opacity="0.58" />
+      <polygon points="1358,86 1396,136 1336,170" fill="url(#shard-grad-a)" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.42" />
+      <polygon points="1186,154 1214,142 1202,172" fill="currentColor" fill-opacity="0.26" stroke="var(--shard-hi)" stroke-width="0.75" />
+      <polygon points="1264,194 1284,186 1274,210" fill="var(--shard-hi)" fill-opacity="0.46" />
+      <polygon points="1402,190 1428,176 1418,214" fill="url(#shard-grad-a)" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.45" />
+    </g>
+
+    <!-- Right-flank hero shatter burst -->
+    <g class="drift-a">
+      <!-- Main shattered crystal plate -->
+      <polygon points="1282,462 1392,398 1368,538" fill="url(#shard-grad-a)" stroke="currentColor" stroke-width="1.35" stroke-opacity="0.68" />
+      <polygon points="1392,398 1432,456 1368,538" fill="url(#shard-grad-b)" stroke="currentColor" stroke-width="1" stroke-opacity="0.52" />
+      <!-- Inner fracture facet lines -->
+      <line x1="1282" y1="462" x2="1368" y2="538" stroke="var(--shard-hi)" stroke-width="1.1" opacity="0.72" />
+      <line x1="1338" y1="430" x2="1368" y2="538" stroke="var(--shard-hi)" stroke-width="0.7" opacity="0.45" />
+
+      <!-- Detached burst fragments -->
+      <polygon points="1244,398 1296,368 1276,428" fill="url(#shard-grad-b)" stroke="currentColor" stroke-width="1.05" stroke-opacity="0.56" />
+      <polygon points="1246,512 1278,496 1266,536" fill="url(#shard-grad-a)" stroke="currentColor" stroke-width="0.95" stroke-opacity="0.5" />
+      <polygon points="1212,456 1236,448 1226,476" fill="currentColor" fill-opacity="0.32" stroke="var(--shard-hi)" stroke-width="0.75" />
+      <polygon points="1312,566 1352,550 1334,598" fill="url(#shard-grad-a)" stroke="currentColor" stroke-width="1" stroke-opacity="0.54" />
+      <polygon points="1282,616 1298,608 1292,628" fill="var(--shard-hi)" fill-opacity="0.5" />
+    </g>
+
+    <!-- Lower-right trailing shards -->
+    <g class="drift-b">
+      <polygon points="1316,742 1388,698 1370,792" fill="url(#shard-grad-a)" stroke="currentColor" stroke-width="1.15" stroke-opacity="0.58" />
+      <polygon points="1388,698 1424,744 1370,792" fill="url(#shard-grad-b)" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.42" />
+      <polygon points="1256,772 1294,752 1280,798" fill="url(#shard-grad-b)" stroke="currentColor" stroke-width="0.95" stroke-opacity="0.48" />
+      <polygon points="1220,828 1244,816 1236,844" fill="currentColor" fill-opacity="0.28" />
+      <polygon points="1340,826 1364,814 1352,846" fill="var(--shard-hi)" fill-opacity="0.38" />
+    </g>
+
+    <!-- Subtle connecting fracture hairlines along outer edges -->
+    <line x1="0" y1="680" x2="180" y2="680" stroke="currentColor" stroke-width="0.8" opacity="0.2" />
+    <line x1="1260" y1="210" x2="1440" y2="210" stroke="currentColor" stroke-width="0.8" opacity="0.2" />
+  </svg>
+  </div>
+</div>
+
+<style>
+  .ambient-hud {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    color: var(--hud-vector);
+  }
+
+  .hud-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(var(--grid-line-fine) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line-fine) 1px, transparent 1px);
+    background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+    mask-image: radial-gradient(ellipse 92% 86% at 50% 38%, #000 35%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 92% 86% at 50% 38%, #000 35%, transparent 100%);
+  }
+
+  .hud-beam {
+    position: absolute;
+    width: 62vw;
+    height: 240px;
+    background: linear-gradient(90deg, transparent, var(--hud-beam), transparent);
+    filter: blur(28px);
+    transform: rotate(-22deg);
+    opacity: 0.7;
+  }
+
+  .hud-beam-1 {
+    top: -60px;
+    left: -12vw;
+  }
+
+  .hud-beam-2 {
+    bottom: -40px;
+    right: -14vw;
+    transform: rotate(-22deg) scaleY(0.75);
+    opacity: 0.5;
+  }
+
+  .hud-rings {
+    position: absolute;
+    opacity: var(--hud-ring-opacity);
+    transition: opacity 0.35s var(--ease-ui), color 0.35s var(--ease-ui);
+  }
+
+  .hud-rings-tr {
+    width: min(56vw, 680px);
+    height: min(56vw, 680px);
+    top: -190px;
+    right: -170px;
+  }
+
+  .hud-rings-bl {
+    width: min(44vw, 500px);
+    height: min(44vw, 500px);
+    bottom: -200px;
+    left: -160px;
+  }
+
+  .shard-parallax {
+    position: absolute;
+    inset: -16px;
+    will-change: transform;
+    transform: translate3d(0, 0, 0);
+  }
+
+  .hud-shards {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: var(--hud-shard-opacity);
+    filter: drop-shadow(0 0 6px var(--accent-glow));
+    transition: opacity 0.35s var(--ease-ui), color 0.35s var(--ease-ui);
+  }
+
+  .spin-slow {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: hudSpin 110s linear infinite;
+  }
+
+  .spin-reverse {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: hudSpinRev 84s linear infinite;
+  }
+
+  .drift-a {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: shardDriftA 11s ease-in-out infinite;
+  }
+
+  .drift-b {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: shardDriftB 15s ease-in-out -4s infinite;
+  }
+
+  .drift-c {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: shardDriftC 13s ease-in-out -7s infinite;
+  }
+
+  @keyframes hudSpin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes hudSpinRev {
+    from {
+      transform: rotate(360deg);
+    }
+    to {
+      transform: rotate(0deg);
+    }
+  }
+
+  @keyframes shardDriftA {
+    0%, 100% {
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    50% {
+      transform: translate3d(5px, -11px, 0) rotate(1.6deg);
+    }
+  }
+
+  @keyframes shardDriftB {
+    0%, 100% {
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    50% {
+      transform: translate3d(-4px, -9px, 0) rotate(-1.4deg);
+    }
+  }
+
+  @keyframes shardDriftC {
+    0%, 100% {
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    50% {
+      transform: translate3d(6px, -13px, 0) rotate(-1.8deg);
+    }
+  }
+
+  @media (max-width: 720px) {
+    .hud-rings-tr {
+      width: 420px;
+      height: 420px;
+      top: -150px;
+      right: -160px;
+    }
+    .hud-rings-bl {
+      width: 300px;
+      height: 300px;
+      bottom: -140px;
+      left: -130px;
+    }
+    .hud-shards {
+      opacity: calc(var(--hud-shard-opacity) * 0.65);
+    }
+  }
+</style>
+
+<script>
+  function setupShardParallax() {
+    const layer = document.getElementById('shard-parallax');
+    if (!layer || layer.dataset.bound) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    layer.dataset.bound = '1';
+
+    let targetX = 0;
+    let targetY = 0;
+    let curX = 0;
+    let curY = 0;
+    let rafId = 0;
+
+    const tick = () => {
+      curX += (targetX - curX) * 0.08;
+      curY += (targetY - curY) * 0.08;
+      layer.style.transform = `translate3d(${curX.toFixed(2)}px, ${curY.toFixed(2)}px, 0)`;
+      if (Math.abs(targetX - curX) > 0.05 || Math.abs(targetY - curY) > 0.05) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+      }
+    };
+
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+        const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+        targetX = -nx * 12;
+        targetY = -ny * 10;
+        if (!rafId) rafId = requestAnimationFrame(tick);
+      },
+      { passive: true }
+    );
+  }
+
+  setupShardParallax();
+  document.addEventListener('astro:page-load', setupShardParallax);
+</script>

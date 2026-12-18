@@ -1,0 +1,294 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { withBase } from '../../lib/url';
+
+const specs = [
+  { label: 'LANGUAGE', value: 'Java' },
+  { label: 'DATASET SIZE', value: '11,127 lines' },
+  { label: 'HASH LOAD FACTOR', value: '0.75 max' },
+  { label: 'SEARCH MODES', value: 'DFS & BFS' },
+];
+
+const hashmapHighlights = [
+  {
+    title: 'Prime-Sized Buckets',
+    code: 'createTable()',
+    desc: 'Selects table capacities from a prime progression (5 → 11 → 23 → ... → 1.68B) to reduce hash clustering with separate chaining via LinkedList<SimpleEntry<K, V>>.',
+  },
+  {
+    title: 'Dynamic Resize & Rehash',
+    code: 'resizeRehash()',
+    desc: 'Monitors size / capacity against maxLoadFactor (default 0.75) on insertions and rehashes every entry into the next prime capacity table automatically.',
+  },
+  {
+    title: 'Multi-Index BookFinder',
+    code: 'BookFinder.java',
+    desc: 'Parses GoodReadsData.txt (11,127 lines) into five hash indexes enabling O(1)-average lookup by ISBN, Title, Author, Publisher, and Rating.',
+  },
+];
+
+const mazeHighlights = [
+  {
+    title: 'Custom Linked Backing',
+    code: 'MiniList<E>',
+    desc: 'Singly linked list supporting addFirst, addLast, removeFirst, removeLast, and head/tail inspection — used to build both generic MyStack<T> and MyQueue<T>.',
+  },
+  {
+    title: 'Template Method Solver',
+    code: 'MazeSolver.java',
+    desc: 'Abstract solver encapsulates the step-by-step exploration loop (step()) and parent-pointer path reconstruction (buildPath()), delegating frontier order to subclasses.',
+  },
+  {
+    title: 'Swappable DFS & BFS',
+    code: 'Stack / Queue',
+    desc: 'MazeSolverStack performs depth-first search while MazeSolverQueue explores breadth-first, keeping the core solver logic completely decoupled from the frontier data structure.',
+  },
+];
+
+const testSuites = [
+  'MyHashMapTest.java',
+  'BookFinderTest.java',
+  'MiniListTest.java',
+  'MyStackTest.java',
+  'MyQueueTest.java',
+  'MazeSolverTest.java',
+];
+---
+
+<BaseLayout
+  title="CS0445 — HashMap Search & Maze Solver"
+  description="From-scratch Java data structures powering a GoodReads search engine and stepwise DFS/BFS Maze Solver."
+  showProgress={true}
+>
+  <article class="proj-page">
+    <a class="back-link mono" href={withBase('/projects')}>← Back to Projects</a>
+
+    <header class="proj-header reveal reveal-1">
+      <div class="proj-badges mono">
+        <span class="tag tag-accent">CS0445 · JAVA</span>
+        <span class="tag">DATA STRUCTURES</span>
+        <span class="tag">SOURCE PRIVATE</span>
+      </div>
+      <h1 class="proj-title">HashMap Search & Maze Solver</h1>
+      <p class="proj-desc">
+        Two flagship Java data-structure builds implemented from scratch without relying on
+        built-in collection wrappers: a multi-index GoodReads book search engine backed by a
+        prime-sized <code>MyHashMap</code>, and a stepwise DFS/BFS maze solver built on custom
+        <code>MiniList</code>, <code>MyStack</code>, and <code>MyQueue</code> types.
+      </p>
+
+      <div class="specs-grid">
+        {
+          specs.map((spec) => (
+            <div class="spec-card glass-panel">
+              <div class="spec-label mono">{spec.label}</div>
+              <div class="spec-value mono">{spec.value}</div>
+            </div>
+          ))
+        }
+      </div>
+    </header>
+
+    <!-- Part A: HashMap Book Finder -->
+    <section class="section-block reveal reveal-2">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="section-kicker">01</span>
+          <h2 class="section-title">GoodReads Book Search (Assignment 10)</h2>
+        </div>
+        <span class="mono section-sub">MyHashMap · BookFinder · BookSearchApp</span>
+      </div>
+
+      <div class="grid-3">
+        {
+          hashmapHighlights.map((item) => (
+            <div class="feature-card glass-panel">
+              <code class="feature-code mono">{item.code}</code>
+              <h3 class="feature-title">{item.title}</h3>
+              <p class="feature-desc">{item.desc}</p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- Part B: Maze Solver -->
+    <section class="section-block reveal reveal-3">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="section-kicker">02</span>
+          <h2 class="section-title">Stepwise DFS / BFS Maze Solver (Assignment 9)</h2>
+        </div>
+        <span class="mono section-sub">MiniList · MyStack · MyQueue</span>
+      </div>
+
+      <div class="grid-3">
+        {
+          mazeHighlights.map((item) => (
+            <div class="feature-card glass-panel">
+              <code class="feature-code mono">{item.code}</code>
+              <h3 class="feature-title">{item.title}</h3>
+              <p class="feature-desc">{item.desc}</p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- Test Coverage -->
+    <section class="section-block reveal reveal-4">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="section-kicker">03</span>
+          <h2 class="section-title">Verification Suites</h2>
+        </div>
+      </div>
+
+      <div class="tests-panel glass-panel">
+        <p class="tests-desc">
+          Core structures and search behaviors were verified with dedicated JUnit test suites:
+        </p>
+        <div class="test-tags">
+          {testSuites.map((t) => <span class="tag tag-accent">{t}</span>)}
+        </div>
+      </div>
+    </section>
+  </article>
+</BaseLayout>
+
+<style>
+  .proj-page {
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    transition: color 0.2s var(--ease-ui), transform 0.2s var(--ease-ui);
+  }
+
+  .back-link:hover {
+    color: var(--accent);
+    transform: translateX(-2px);
+  }
+
+  .proj-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .proj-title {
+    margin: 0;
+    font-size: clamp(2rem, 3.8vw, 2.75rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+
+  .proj-desc {
+    margin: 14px 0 0;
+    max-width: 68ch;
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--text-muted);
+  }
+
+  .proj-desc code,
+  .tests-desc code {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+  }
+
+  .header-cta {
+    margin-top: 20px;
+  }
+
+  .specs-grid {
+    margin-top: 24px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .spec-card {
+    padding: 16px 18px;
+  }
+
+  .spec-label {
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    color: var(--text-soft);
+  }
+
+  .spec-value {
+    margin-top: 6px;
+    font-size: 1.16rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .section-sub {
+    font-size: 0.74rem;
+    color: var(--text-soft);
+  }
+
+  .feature-card {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .feature-code {
+    font-size: 0.76rem;
+    color: var(--accent);
+  }
+
+  .feature-title {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 600;
+  }
+
+  .feature-desc {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.62;
+    color: var(--text-muted);
+  }
+
+  .tests-panel {
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .tests-desc {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--text-muted);
+  }
+
+  .test-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  @media (max-width: 720px) {
+    .specs-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

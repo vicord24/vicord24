@@ -20,27 +20,25 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - name: Install pnpm
         uses: pnpm/action-setup@v4
         with:
           version: 9
-      - name: Install Node.JS
+      - name: Install Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: "pnpm"
       - name: Configure pages
         uses: actions/configure-pages@v5
       - name: Install deps
-        run: pnpm i
-      - name: Build vitepress
-        run: pnpm docs:build
+        run: pnpm install --frozen-lockfile
+      - name: Build Astro
+        run: pnpm build
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .vitepress/dist
+          path: dist
 
   deploy:
     environment:

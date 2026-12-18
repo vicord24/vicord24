@@ -1,0 +1,497 @@
+---
+import { getCollection } from 'astro:content';
+import { PROJECTS } from '../data/projects';
+import { NAV_ITEMS, SITE } from '../data/site';
+import { withBase } from '../lib/url';
+
+const notes = (await getCollection('notes')).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+const lifePosts = (await getCollection('life')).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+
+interface CmdItem {
+  id: string;
+  group: 'Pages' | 'Projects' | 'Notes' | 'Life' | 'Actions';
+  label: string;
+  meta: string;
+  keywords: string;
+  href?: string;
+  external?: boolean;
+  action?: 'toggle-theme' | 'copy-email' | 'link-start';
+}
+
+const items: CmdItem[] = [
+  ...NAV_ITEMS.map((item) => ({
+    id: `page-${item.href}`,
+    group: 'Pages' as const,
+    label: item.label,
+    meta: item.href,
+    keywords: `page nav ${item.label.toLowerCase()}`,
+    href: withBase(item.href),
+  })),
+  ...PROJECTS.map((proj) => ({
+    id: `proj-${proj.id}`,
+    group: 'Projects' as const,
+    label: proj.title,
+    meta: proj.course ? `${proj.course} · ${proj.year}` : proj.year,
+    keywords: `${proj.code} ${proj.course || ''} ${proj.stack.join(' ')} ${proj.summary}`.toLowerCase(),
+    href: proj.repoUrl || (proj.href ? withBase(proj.href) : withBase('/projects')),
+    external: Boolean(proj.repoUrl),
+  })),
+  ...notes.map((n) => ({
+    id: `note-${n.id}`,
+    group: 'Notes' as const,
+    label: n.data.title,
+    meta: n.data.course || 'Note',
+    keywords: `${n.data.course || ''} ${n.data.tags.join(' ')} ${n.data.desc}`.toLowerCase(),
+    href: withBase(`/notes/${n.id}`),
+  })),
+  ...lifePosts.map((l) => ({
+    id: `life-${l.id}`,
+    group: 'Life' as const,
+    label: l.data.title,
+    meta: l.data.location || 'Travel',
+    keywords: `${l.data.tags.join(' ')} ${l.data.location || ''} ${l.data.desc}`.toLowerCase(),
+    href: withBase(`/life/${l.id}`),
+  })),
+  {
+    id: 'action-theme',
+    group: 'Actions',
+    label: 'Toggle Light / Dark HUD',
+    meta: 'Theme',
+    keywords: 'theme light dark mode toggle sao blue cyan',
+    action: 'toggle-theme',
+  },
+  {
+    id: 'action-email',
+    group: 'Actions',
+    label: `Copy Email (${SITE.email})`,
+    meta: 'Clipboard',
+    keywords: 'email contact copy mail',
+    action: 'copy-email',
+  },
+  {
+    id: 'action-github',
+    group: 'Actions',
+    label: 'Open GitHub Profile',
+    meta: '@vicord24',
+    keywords: 'github code repos profile',
+    href: SITE.githubUrl,
+    external: true,
+  },
+  {
+    id: 'action-link-start',
+    group: 'Actions',
+    label: 'Link Start',
+    meta: 'Easter Egg',
+    keywords: 'link start sao pulse easter egg',
+    action: 'link-start',
+  },
+];
+---
+
+<div
+  id="cmd-palette"
+  class="cmd-backdrop"
+  hidden
+  role="dialog"
+  aria-modal="true"
+  aria-label="Quick navigation menu"
+  transition:persist="cmd-palette"
+  data-email={SITE.email}
+>
+  <div class="cmd-dialog glass-panel hud-frame">
+    <div class="cmd-head">
+      <span class="diamond" aria-hidden="true"></span>
+      <input
+        id="cmd-input"
+        class="cmd-input mono"
+        type="text"
+        placeholder="Jump to page, project, note, or action..."
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <kbd class="cmd-kbd mono">ESC</kbd>
+    </div>
+
+    <div id="cmd-list" class="cmd-list" role="listbox">
+      {
+        items.map((item, idx) => (
+          <button
+            type="button"
+            class:list={['cmd-item', idx === 0 && 'is-selected']}
+            role="option"
+            data-group={item.group}
+            data-label={item.label.toLowerCase()}
+            data-keywords={item.keywords}
+            data-href={item.href || ''}
+            data-external={item.external ? '1' : '0'}
+            data-action={item.action || ''}
+          >
+            <span class="cmd-item-left">
+              <span class="cmd-dot" aria-hidden="true"></span>
+              <span class="cmd-item-title">{item.label}</span>
+            </span>
+            <span class="cmd-item-meta mono">
+              <span class="cmd-group">{item.group}</span>
+              <span class="cmd-sep">·</span>
+              <span>{item.meta}</span>
+              {item.external && <span class="cmd-ext">↗</span>}
+            </span>
+          </button>
+        ))
+      }
+      <p id="cmd-empty" class="cmd-empty mono" hidden>No matching entries.</p>
+    </div>
+
+    <div class="cmd-foot mono">
+      <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+      <span><kbd>↵</kbd> select</span>
+      <span><kbd>Ctrl</kbd>+<kbd>K</kbd> toggle</span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .cmd-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: min(14vh, 110px) 16px 24px;
+    background: rgba(7, 11, 17, 0.45);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    animation: cmdFadeIn 0.16s var(--ease-ui) both;
+  }
+
+  :global(:root[data-theme='dark']) .cmd-backdrop {
+    background: rgba(3, 6, 11, 0.62);
+  }
+
+  .cmd-backdrop[hidden] {
+    display: none;
+  }
+
+  @keyframes cmdFadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes cmdPopIn {
+    from {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.975);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .cmd-dialog {
+    width: 100%;
+    max-width: 600px;
+    padding: 0;
+    background-color: var(--bg-elevated-strong);
+    box-shadow: 0 24px 64px rgba(7, 15, 28, 0.28), var(--panel-inner-edge);
+    animation: cmdPopIn 0.2s var(--ease-ui) both;
+  }
+
+  .cmd-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .cmd-input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: 0.9rem;
+    outline: none;
+  }
+
+  .cmd-input::placeholder {
+    color: var(--text-soft);
+  }
+
+  .cmd-kbd {
+    padding: 3px 7px;
+    border-radius: 5px;
+    font-size: 0.66rem;
+    color: var(--text-soft);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+  }
+
+  .cmd-list {
+    max-height: min(56vh, 380px);
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .cmd-item {
+    width: 100%;
+    border: 1px solid transparent;
+    background: transparent;
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    text-align: left;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: background-color 0.14s var(--ease-ui), border-color 0.14s var(--ease-ui), color 0.14s var(--ease-ui);
+  }
+
+  .cmd-item[hidden] {
+    display: none;
+  }
+
+  .cmd-item-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .cmd-dot {
+    width: 5px;
+    height: 5px;
+    transform: rotate(45deg) scale(0.5);
+    background: var(--text-soft);
+    opacity: 0.35;
+    flex-shrink: 0;
+    transition: transform 0.16s var(--ease-ui), background-color 0.16s var(--ease-ui), opacity 0.16s var(--ease-ui);
+  }
+
+  .cmd-item-title {
+    font-size: 0.88rem;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cmd-item-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.68rem;
+    color: var(--text-soft);
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .cmd-group {
+    color: var(--accent);
+    opacity: 0.85;
+  }
+
+  .cmd-ext {
+    color: var(--accent);
+  }
+
+  .cmd-item.is-selected {
+    color: var(--text);
+    background: var(--accent-soft);
+    border-color: var(--border-accent);
+  }
+
+  .cmd-item.is-selected .cmd-dot {
+    transform: rotate(45deg) scale(1);
+    background: var(--accent);
+    opacity: 1;
+    box-shadow: 0 0 8px var(--accent-glow);
+  }
+
+  .cmd-empty {
+    margin: 22px 0;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--text-soft);
+  }
+
+  .cmd-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-subtle);
+    font-size: 0.66rem;
+    color: var(--text-soft);
+  }
+
+  .cmd-foot kbd {
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    margin-right: 2px;
+  }
+
+  @media (max-width: 560px) {
+    .cmd-item-meta {
+      display: none;
+    }
+    .cmd-foot {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { navigate } from 'astro:transitions/client';
+
+  function setupCommandPalette() {
+    const backdrop = document.getElementById('cmd-palette');
+    const input = document.getElementById('cmd-input') as HTMLInputElement | null;
+    const list = document.getElementById('cmd-list');
+    const emptyMsg = document.getElementById('cmd-empty');
+    if (!backdrop || !input || !list || !emptyMsg || backdrop.dataset.bound) return;
+    backdrop.dataset.bound = '1';
+
+    const items = Array.from(list.querySelectorAll('.cmd-item')) as HTMLButtonElement[];
+    let selectedIndex = 0;
+
+    const getVisible = () => items.filter((el) => !el.hidden);
+
+    const setSelected = (idx: number) => {
+      const visible = getVisible();
+      if (!visible.length) {
+        items.forEach((el) => el.classList.remove('is-selected'));
+        return;
+      }
+      selectedIndex = (idx + visible.length) % visible.length;
+      items.forEach((el) => el.classList.remove('is-selected'));
+      const active = visible[selectedIndex];
+      active.classList.add('is-selected');
+      active.scrollIntoView({ block: 'nearest' });
+    };
+
+    const filter = (query: string) => {
+      const q = query.trim().toLowerCase();
+      let count = 0;
+      items.forEach((el) => {
+        const hay = `${el.dataset.label || ''} ${el.dataset.keywords || ''} ${el.dataset.group || ''}`;
+        const match = !q || hay.includes(q);
+        el.hidden = !match;
+        if (match) count += 1;
+      });
+      emptyMsg.hidden = count > 0;
+      setSelected(0);
+    };
+
+    const open = () => {
+      backdrop.removeAttribute('hidden');
+      input.value = '';
+      filter('');
+      requestAnimationFrame(() => input.focus());
+    };
+
+    const close = () => {
+      backdrop.setAttribute('hidden', '');
+    };
+
+    const execute = (el: HTMLButtonElement) => {
+      const action = el.dataset.action;
+      const href = el.dataset.href;
+      const isExternal = el.dataset.external === '1';
+      close();
+
+      if (action === 'toggle-theme') {
+        const next =
+          document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('vicord-theme', next);
+        window.dispatchEvent(new CustomEvent('vicord:theme-sweep'));
+        return;
+      }
+      if (action === 'copy-email') {
+        const email = backdrop.dataset.email || '';
+        navigator.clipboard?.writeText(email).catch(() => {});
+        window.dispatchEvent(
+          new CustomEvent('vicord:toast', { detail: `COPIED // ${email}` })
+        );
+        return;
+      }
+      if (action === 'link-start') {
+        window.dispatchEvent(new CustomEvent('vicord:link-start'));
+        return;
+      }
+      if (href) {
+        if (isExternal) {
+          window.open(href, '_blank', 'noopener,noreferrer');
+        } else {
+          navigate(href);
+        }
+      }
+    };
+
+    items.forEach((el) => {
+      el.addEventListener('click', () => execute(el));
+      el.addEventListener('mouseenter', () => {
+        const vis = getVisible();
+        const i = vis.indexOf(el);
+        if (i >= 0) setSelected(i);
+      });
+    });
+
+    input.addEventListener('input', () => filter(input.value));
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setSelected(selectedIndex + 1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSelected(selectedIndex - 1);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const active = getVisible()[selectedIndex];
+        if (active) execute(active);
+      }
+    });
+
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) close();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (backdrop.hasAttribute('hidden')) open();
+        else close();
+      } else if (e.key === 'Escape' && !backdrop.hasAttribute('hidden')) {
+        e.preventDefault();
+        close();
+      }
+    });
+
+    window.addEventListener('vicord:open-cmd', open);
+  }
+
+  setupCommandPalette();
+  document.addEventListener('astro:page-load', setupCommandPalette);
+</script>

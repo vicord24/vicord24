@@ -1,0 +1,72 @@
+---
+import { SITE } from '../data/site';
+import { withBase } from '../lib/url';
+---
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-left">
+      <span class="diamond" aria-hidden="true"></span>
+      <span class="mono footer-copy">© {new Date().getFullYear()} {SITE.handle}</span>
+      <span class="footer-sep" aria-hidden="true">/</span>
+      <span class="footer-sub">Built with Astro</span>
+    </div>
+    <div class="footer-links mono">
+      <a href={withBase('/notes')}>Notes</a>
+      <a href={withBase('/life')}>Life</a>
+      <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href={`mailto:${SITE.email}`}>Email</a>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--border);
+    background: var(--bg-elevated);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .footer-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-top: 22px;
+    padding-bottom: 22px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .footer-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .footer-sep {
+    color: var(--text-soft);
+  }
+
+  .footer-links {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .footer-links a {
+    transition: color 0.2s var(--ease-ui);
+  }
+
+  .footer-links a:hover {
+    color: var(--accent);
+  }
+
+  @media (max-width: 600px) {
+    .footer-inner {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>

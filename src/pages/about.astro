@@ -1,0 +1,299 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import profileImg from '../assets/profile.png';
+import { SITE, SKILLS } from '../data/site';
+import { withBase } from '../lib/url';
+---
+
+<BaseLayout title="About" description="About @vicord24 — CS junior at Emory University (Pitt → NUS exchange → Emory).">
+  <header class="page-header reveal reveal-1">
+    <div class="page-kicker">
+      <span class="diamond" aria-hidden="true"></span>
+      <span>PROFILE // ABOUT</span>
+    </div>
+    <h1 class="page-title">About</h1>
+  </header>
+
+  <div class="about-grid reveal reveal-2">
+    <section class="glass-panel about-card">
+      <div class="bio-head">
+        <div class="bio-avatar">
+          <Image src={profileImg} alt="vicord24 profile photo" width={160} height={160} />
+        </div>
+        <div>
+          <h2 class="bio-name">{SITE.handle}</h2>
+          <p class="bio-role mono">{SITE.role}</p>
+        </div>
+      </div>
+
+      <ol class="edu-timeline" aria-label="Education">
+        <li class="edu-item is-current">
+          <span class="edu-node" aria-hidden="true"></span>
+          <span class="edu-school">Emory University</span>
+          <span class="edu-meta mono">Junior · Current</span>
+        </li>
+        <li class="edu-item">
+          <span class="edu-node" aria-hidden="true"></span>
+          <span class="edu-school">NUS</span>
+          <span class="edu-meta mono">Exchange · Soph. Fall</span>
+        </li>
+        <li class="edu-item">
+          <span class="edu-node" aria-hidden="true"></span>
+          <span class="edu-school">University of Pittsburgh</span>
+          <span class="edu-meta mono">Freshman</span>
+        </li>
+      </ol>
+
+      <p class="bio-text">
+        Game & mod dev, systems, and F1. Travel photos under{' '}
+        <a class="inline-link" href={withBase('/life')}>Life</a>.
+      </p>
+
+      <div class="contact-row">
+        <a class="btn btn-primary" href={`mailto:${SITE.email}`}>Email Me</a>
+        <a class="btn" href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a class="btn" href={withBase('/projects')}>Projects</a>
+      </div>
+    </section>
+
+    <section class="glass-panel skills-card">
+      <div class="skills-head mono">
+        <span class="diamond" aria-hidden="true"></span>
+        <span>STACK & INTERESTS</span>
+      </div>
+
+      <div class="skill-group">
+        <h3 class="skill-label mono">LANGUAGES</h3>
+        <div class="skill-tags">
+          {SKILLS.languages.map((s) => <span class="tag">{s}</span>)}
+        </div>
+      </div>
+
+      <div class="skill-group">
+        <h3 class="skill-label mono">AREAS</h3>
+        <div class="skill-tags">
+          {SKILLS.interests.map((s) => <span class="tag tag-accent">{s}</span>)}
+        </div>
+      </div>
+
+      <div class="skill-group">
+        <h3 class="skill-label mono">TOOLS</h3>
+        <div class="skill-tags">
+          {SKILLS.tools.map((s) => <span class="tag">{s}</span>)}
+        </div>
+      </div>
+
+      <div class="fun-fact mono">
+        <span class="fact-key">FUN FACT:</span>
+        <span>Formula 1 enthusiast.</span>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .about-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(260px, 0.9fr);
+    gap: 18px;
+  }
+
+  .about-card,
+  .skills-card {
+    padding: 26px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .bio-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+
+  .bio-avatar {
+    width: 72px;
+    height: 72px;
+    padding: 3px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-accent);
+    background: var(--accent-soft);
+    flex-shrink: 0;
+  }
+
+  .bio-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: calc(var(--radius-md) - 4px);
+    object-fit: cover;
+  }
+
+  .bio-name {
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+
+  .bio-role {
+    margin: 4px 0 0;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .edu-timeline {
+    list-style: none;
+    position: relative;
+    margin: 20px 0 22px;
+    padding: 4px 0 4px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding-top: 18px;
+    padding-bottom: 18px;
+  }
+
+  .edu-timeline::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 29px;
+    bottom: 29px;
+    width: 1px;
+    background: var(--border-strong);
+  }
+
+  .edu-item {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.92rem;
+    color: var(--text-muted);
+  }
+
+  .edu-node {
+    position: absolute;
+    left: -21px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    transform: translateY(-50%) rotate(45deg);
+    background: var(--bg);
+    border: 1.5px solid var(--border-strong);
+    box-sizing: border-box;
+  }
+
+  .edu-school {
+    font-weight: 500;
+  }
+
+  .edu-meta {
+    font-size: 0.72rem;
+    color: var(--text-soft);
+    white-space: nowrap;
+  }
+
+  .edu-item.is-current {
+    color: var(--text);
+  }
+
+  .edu-item.is-current .edu-school {
+    font-weight: 600;
+  }
+
+  .edu-item.is-current .edu-node {
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+
+  .edu-item.is-current .edu-meta {
+    color: var(--accent);
+  }
+
+  @media (max-width: 480px) {
+    .edu-item {
+      flex-direction: column;
+      gap: 2px;
+    }
+    .edu-node {
+      top: 9px;
+      transform: rotate(45deg);
+    }
+  }
+
+  .bio-text {
+    margin: 0;
+    font-size: 0.96rem;
+    line-height: 1.75;
+    color: var(--text-muted);
+  }
+
+  .inline-link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: var(--border-accent);
+    text-underline-offset: 3px;
+  }
+
+  .contact-row {
+    margin-top: auto;
+    padding-top: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .skills-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.74rem;
+    letter-spacing: 0.14em;
+    color: var(--text-soft);
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .skill-group {
+    margin-top: 16px;
+  }
+
+  .skill-label {
+    margin: 0 0 8px;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    color: var(--text-soft);
+  }
+
+  .skill-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .fun-fact {
+    margin-top: 22px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    display: flex;
+    gap: 8px;
+  }
+
+  .fact-key {
+    color: var(--accent);
+  }
+
+  @media (max-width: 780px) {
+    .about-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
