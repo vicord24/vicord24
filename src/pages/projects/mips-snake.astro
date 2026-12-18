@@ -1,0 +1,341 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { withBase } from '../../lib/url';
+
+const specs = [
+  { label: 'DISPLAY GRID', value: '64 × 64' },
+  { label: 'LEVEL MAPS', value: '3 levels' },
+  { label: 'MAX SNAKE LEN', value: '256 segs' },
+  { label: 'CORE MODULES', value: '10 .asm' },
+];
+
+const modules = [
+  {
+    file: 'game.asm',
+    role: 'Main Loop',
+    desc: 'Drives initialization, input polling, fixed frame pacing (MOVE_DELAY), draw passes, game-over banner ("Press x to exit"), and clean shutdown.',
+  },
+  {
+    file: 'snake.asm',
+    role: 'Snake Entity',
+    desc: 'Stores up to 256 (x, y) body coordinates in byte arrays, tracks direction/growth/is_dead state, updates movement, and renders segments.',
+  },
+  {
+    file: 'apple.asm',
+    role: 'Apple Spawner',
+    desc: 'Manages good (red) and bad (magenta) apples with randomized coordinates checked against the active level grid to avoid spawning on occupied cells.',
+  },
+  {
+    file: 'level.asm / levels.asm',
+    role: 'Maps & Grid',
+    desc: 'Loads level0, level1, and level2 definitions into the 64×64 collision grid, tracks start position, and renders level geometry each frame.',
+  },
+  {
+    file: 'keyboard.asm',
+    role: 'Input Polling',
+    desc: 'Exposes directional flags (up, down, left, right) and action keys (b, z, x, c) decoded from the MMIO keyboard register at 0xFFFF0004.',
+  },
+  {
+    file: 'constants.asm / macros.asm',
+    role: 'MMIO & Helpers',
+    desc: 'Defines memory-mapped display registers (0xFFFF0000–0xFFFF1008), LED palette indices, and enter/leave calling-convention macros.',
+  },
+];
+
+const mmio = [
+  { addr: '0xFFFF0000', name: 'DISPLAY_CTRL', desc: 'Display control / refresh register.' },
+  { addr: '0xFFFF0004', name: 'DISPLAY_KEYS', desc: 'Memory-mapped keyboard input register.' },
+  { addr: '0xFFFF0008', name: 'DISPLAY_BASE', desc: 'Start of the 64×64 LED pixel buffer.' },
+  { addr: '0xFFFF1008', name: 'DISPLAY_END', desc: 'End boundary (DISPLAY_SIZE = 0x1000 bytes).' },
+];
+
+const loopSnippet = `game_while:
+    jal   handle_input            # poll MMIO keyboard flags
+    lw    t0, is_dead
+    bnez  t0, dead_loop_part      # jump to "Press x to exit"
+
+    jal   level_update
+    lw    t0, frame_counter
+    addi  t0, t0, 1
+    sw    t0, frame_counter
+    lw    t1, MOVE_DELAY          # tick movement every N frames
+    blt   t0, t1, skip_move
+
+    jal   snake_update
+    jal   level_draw
+    jal   apples_draw
+    jal   snake_draw
+    sw    zero, frame_counter`;
+---
+
+<BaseLayout
+  title="MIPS Assembly Snake"
+  description="CS0447 64×64 LED matrix Snake game written in modular MIPS assembly."
+  showProgress={true}
+>
+  <article class="proj-page">
+    <a class="back-link mono" href={withBase('/projects')}>← Back to Projects</a>
+
+    <header class="proj-header reveal reveal-1">
+      <div class="proj-badges mono">
+        <span class="tag tag-accent">CS0447 · PROJECT 2</span>
+        <span class="tag">MIPS ASSEMBLY</span>
+        <span class="tag">MMIO GRAPHICS</span>
+      </div>
+      <h1 class="proj-title">MIPS Assembly Snake</h1>
+      <p class="proj-desc">
+        A retro arcade Snake game built directly in modular MIPS assembly targeting a 64×64
+        memory-mapped LED matrix display — combining real-time keyboard polling, frame-paced
+        simulation, multi-level collision grids, and dual apple mechanics.
+      </p>
+
+      <div class="specs-grid">
+        {
+          specs.map((spec) => (
+            <div class="spec-card glass-panel">
+              <div class="spec-label mono">{spec.label}</div>
+              <div class="spec-value mono">{spec.value}</div>
+            </div>
+          ))
+        }
+      </div>
+    </header>
+
+    <!-- Game Loop Architecture -->
+    <section class="section-block reveal reveal-2">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="section-kicker">01</span>
+          <h2 class="section-title">Frame Loop Architecture</h2>
+        </div>
+        <span class="mono section-sub">Input → Update → Draw → VSync</span>
+      </div>
+
+      <div class="code-panel glass-panel">
+        <pre class="code-pre mono"><code>{loopSnippet}</code></pre>
+      </div>
+    </section>
+
+    <!-- Module Breakdown -->
+    <section class="section-block reveal reveal-3">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="section-kicker">02</span>
+          <h2 class="section-title">Assembly Module Breakdown</h2>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        {
+          modules.map((mod) => (
+            <div class="mod-card glass-panel">
+              <div class="mod-top">
+                <code class="mod-file">{mod.file}</code>
+                <span class="tag mono">{mod.role}</span>
+              </div>
+              <p class="mod-desc">{mod.desc}</p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- MMIO Map -->
+    <section class="section-block reveal reveal-4">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="section-kicker">03</span>
+          <h2 class="section-title">Memory-Mapped I/O Layout</h2>
+        </div>
+      </div>
+
+      <div class="table-wrap glass-panel">
+        <table class="ctrl-table">
+          <thead>
+            <tr class="mono">
+              <th>ADDRESS</th>
+              <th>SYMBOL</th>
+              <th>DESCRIPTION</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              mmio.map((row) => (
+                <tr>
+                  <td class="mono addr-cell">{row.addr}</td>
+                  <td><code class="sig-name">{row.name}</code></td>
+                  <td>{row.desc}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </article>
+</BaseLayout>
+
+<style>
+  .proj-page {
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    transition: color 0.2s var(--ease-ui), transform 0.2s var(--ease-ui);
+  }
+
+  .back-link:hover {
+    color: var(--accent);
+    transform: translateX(-2px);
+  }
+
+  .proj-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .proj-title {
+    margin: 0;
+    font-size: clamp(2rem, 3.8vw, 2.75rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+
+  .proj-desc {
+    margin: 14px 0 0;
+    max-width: 68ch;
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--text-muted);
+  }
+
+  .specs-grid {
+    margin-top: 26px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .spec-card {
+    padding: 16px 18px;
+  }
+
+  .spec-label {
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    color: var(--text-soft);
+  }
+
+  .spec-value {
+    margin-top: 6px;
+    font-size: 1.18rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .section-sub {
+    font-size: 0.74rem;
+    color: var(--text-soft);
+  }
+
+  .code-panel {
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .code-pre {
+    margin: 0;
+    padding: 20px 24px;
+    background: var(--bg-code);
+    font-size: 0.84rem;
+    line-height: 1.7;
+    overflow-x: auto;
+    color: var(--text);
+  }
+
+  .mod-card {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .mod-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .mod-file {
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .mod-desc {
+    margin: 0;
+    font-size: 0.89rem;
+    line-height: 1.62;
+    color: var(--text-muted);
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: var(--radius-md);
+  }
+
+  .ctrl-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+
+  .ctrl-table th,
+  .ctrl-table td {
+    text-align: left;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ctrl-table thead th {
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    color: var(--text-soft);
+    background: var(--bg-subtle);
+  }
+
+  .ctrl-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .addr-cell {
+    font-size: 0.82rem;
+    color: var(--text-soft);
+    white-space: nowrap;
+  }
+
+  .sig-name {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 720px) {
+    .specs-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

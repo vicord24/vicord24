@@ -1,0 +1,39 @@
+<div class="progress-track" aria-hidden="true">
+  <div id="reading-progress" class="progress-bar"></div>
+</div>
+
+<style>
+  .progress-track {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    z-index: 60;
+    pointer-events: none;
+    background: transparent;
+  }
+
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--meter-gradient);
+    box-shadow: 0 0 10px var(--accent-glow);
+    transition: width 0.08s linear;
+  }
+</style>
+
+<script>
+  function updateProgress() {
+    const bar = document.getElementById('reading-progress');
+    if (!bar) return;
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+    bar.style.width = `${pct}%`;
+  }
+
+  window.addEventListener('scroll', updateProgress, { passive: true });
+  document.addEventListener('astro:page-load', updateProgress);
+  updateProgress();
+</script>

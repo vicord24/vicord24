@@ -1,0 +1,227 @@
+---
+import { Image } from 'astro:assets';
+import profileImg from '../assets/profile.png';
+import { SITE } from '../data/site';
+
+const stats = [
+  { label: 'ROLE', value: SITE.role },
+  { label: 'FOCUS', value: SITE.focus },
+  { label: 'EXCHANGE', value: SITE.exchange },
+  { label: 'HOBBY', value: SITE.interest },
+];
+---
+
+<aside class="status-panel glass-panel hud-frame reveal reveal-2" aria-label="Developer status panel">
+  <div class="panel-top">
+    <div class="panel-id mono">
+      <span class="diamond" aria-hidden="true"></span>
+      <span>PLAYER STATUS</span>
+    </div>
+    <span class="status-badge mono">
+      <span class="pulse-dot" aria-hidden="true"></span>
+      <span>{SITE.status}</span>
+    </span>
+  </div>
+
+  <div class="panel-profile">
+    <div class="avatar-frame">
+      <Image src={profileImg} alt="vicord24 avatar" width={144} height={144} class="avatar-img" />
+    </div>
+    <div class="profile-meta">
+      <div class="profile-handle mono">{SITE.handle}</div>
+      <div class="profile-sub">Emory University · CS</div>
+    </div>
+  </div>
+
+  <dl class="stat-list">
+    {
+      stats.map((item) => (
+        <div class="stat-row">
+          <dt class="mono">{item.label}</dt>
+          <dd>{item.value}</dd>
+        </div>
+      ))
+    }
+  </dl>
+
+  <div class="panel-meter" aria-hidden="true">
+    <div class="meter-head mono">
+      <span>DEGREE PROGRESS</span>
+      <span>YEAR 3 / 4</span>
+    </div>
+    <div class="meter-track">
+      <div class="meter-fill"></div>
+    </div>
+  </div>
+</aside>
+
+<style>
+  .status-panel {
+    padding: 20px;
+  }
+
+  .panel-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-id {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    color: var(--text-soft);
+  }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.68rem;
+    padding: 3px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .pulse-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--status-ok);
+    box-shadow: 0 0 0 0 var(--status-ok-glow);
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% {
+      box-shadow: 0 0 0 0 var(--status-ok-glow);
+    }
+    50% {
+      box-shadow: 0 0 0 5px transparent;
+    }
+  }
+
+  .panel-profile {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 0;
+  }
+
+  .avatar-frame {
+    width: 60px;
+    height: 60px;
+    padding: 2px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-accent);
+    background: var(--accent-soft);
+    flex-shrink: 0;
+  }
+
+  .avatar-img {
+    width: 100%;
+    height: 100%;
+    border-radius: calc(var(--radius-md) - 3px);
+    object-fit: cover;
+  }
+
+  .profile-handle {
+    font-size: 0.96rem;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .profile-sub {
+    margin-top: 2px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .stat-list {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stat-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.84rem;
+  }
+
+  .stat-row dt {
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    color: var(--text-soft);
+    flex-shrink: 0;
+  }
+
+  .stat-row dd {
+    margin: 0;
+    text-align: right;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .panel-meter {
+    margin-top: 14px;
+  }
+
+  .meter-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    color: var(--text-soft);
+    margin-bottom: 7px;
+  }
+
+  .meter-track {
+    height: 7px;
+    border-radius: 3px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-strong);
+    overflow: hidden;
+  }
+
+  .meter-fill {
+    height: 100%;
+    width: 72%;
+    border-radius: 2px;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        transparent 0,
+        transparent 22px,
+        rgba(255, 255, 255, 0.34) 22px,
+        rgba(255, 255, 255, 0.34) 24px
+      ),
+      var(--meter-gradient);
+    box-shadow: 0 0 10px var(--accent-glow);
+    transform-origin: left center;
+    animation: meterIn 0.85s var(--ease-ui) 0.2s both;
+  }
+
+  @keyframes meterIn {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+</style>

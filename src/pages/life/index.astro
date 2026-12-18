@@ -1,0 +1,118 @@
+---
+import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatDateShort, withBase } from '../../lib/url';
+
+const posts = (await getCollection('life')).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+---
+
+<BaseLayout title="Life" description="Travel logs, photography, and non-technical moments.">
+  <header class="page-header reveal reveal-1">
+    <div class="page-kicker">
+      <span class="diamond" aria-hidden="true"></span>
+      <span>OFF-DUTY // LIFE</span>
+    </div>
+    <h1 class="page-title">Life & Travel</h1>
+    <p class="page-desc">Photos & travel logs.</p>
+  </header>
+
+  <section class="grid-2 reveal reveal-2">
+    {
+      posts.map((post) => (
+        <a class="life-card glass-panel glass-interactive" href={withBase(`/life/${post.id}`)}>
+          {post.data.cover && (
+            <div class="life-cover-wrap">
+              <Image
+                src={post.data.cover}
+                alt={post.data.title}
+                width={720}
+                height={420}
+                class="life-cover"
+              />
+            </div>
+          )}
+          <div class="life-body">
+            <div class="life-meta mono">
+              <span>{formatDateShort(post.data.date)}</span>
+              {post.data.location && <span>{post.data.location}</span>}
+            </div>
+            <h2 class="life-title">{post.data.title}</h2>
+            <p class="life-desc">{post.data.desc}</p>
+            <div class="life-tags">
+              {post.data.tags.map((t) => <span class="tag">{t}</span>)}
+            </div>
+          </div>
+        </a>
+      ))
+    }
+  </section>
+</BaseLayout>
+
+<style>
+  .life-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .life-cover-wrap {
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .life-cover {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.55s var(--ease-ui);
+  }
+
+  .life-card:hover .life-cover {
+    transform: scale(1.04);
+  }
+
+  .life-body {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .life-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.72rem;
+    color: var(--text-soft);
+  }
+
+  .life-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    transition: color 0.2s var(--ease-ui);
+  }
+
+  .life-card:hover .life-title {
+    color: var(--accent);
+  }
+
+  .life-desc {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.62;
+    color: var(--text-muted);
+  }
+
+  .life-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+</style>

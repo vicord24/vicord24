@@ -1,0 +1,242 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import NoteCard from '../../components/NoteCard.astro';
+
+const allNotes = (await getCollection('notes')).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+
+const mainNotes = allNotes.filter((n) => n.data.tier !== 'archive');
+const archivedNotes = allNotes.filter((n) => n.data.tier === 'archive');
+
+const allTags = Array.from(new Set(allNotes.flatMap((n) => n.data.tags))).sort();
+---
+
+<BaseLayout title="Notes" description="Technical notes, NUS exchange CS1231 summary, and archived coursework.">
+  <header class="page-header reveal reveal-1">
+    <div class="page-kicker">
+      <span class="diamond" aria-hidden="true"></span>
+      <span>ARCHIVE // NOTES</span>
+    </div>
+    <h1 class="page-title">Technical Notes</h1>
+    <p class="page-desc">Coursework notes & study guides.</p>
+  </header>
+
+  <div class="filter-bar reveal reveal-2" role="tablist" aria-label="Filter notes by tag">
+    <button class="filter-pill is-active mono" type="button" data-filter="ALL">
+      ALL ({allNotes.length})
+    </button>
+    {
+      allTags.map((tag) => (
+        <button class="filter-pill mono" type="button" data-filter={tag}>
+          {tag}
+        </button>
+      ))
+    }
+  </div>
+
+  <section class="notes-section reveal reveal-3" id="main-notes-section">
+    <div class="section-head">
+      <div class="section-title-group">
+        <span class="section-kicker">01</span>
+        <h2 class="section-title">Featured & Recent</h2>
+      </div>
+    </div>
+
+    <div class="grid-2" id="main-notes-grid">
+      {
+        mainNotes.map((note) => (
+          <NoteCard
+            href={`/notes/${note.id}`}
+            title={note.data.title}
+            date={note.data.date}
+            desc={note.data.desc}
+            tags={note.data.tags}
+            featured={note.data.tier === 'featured'}
+            course={note.data.course}
+          />
+        ))
+      }
+    </div>
+  </section>
+
+  {
+    archivedNotes.length > 0 && (
+      <details class="archive-drawer glass-panel reveal reveal-4" id="archive-drawer">
+        <summary class="archive-summary">
+          <div class="archive-title-group">
+            <span class="section-kicker">02</span>
+            <span class="archive-title">Archived Foundations ({archivedNotes.length})</span>
+          </div>
+          <span class="archive-hint mono">Intro CS007 & Markdown refs</span>
+        </summary>
+
+        <div class="grid-2 archive-grid" id="archived-notes-grid">
+          {archivedNotes.map((note) => (
+            <NoteCard
+              href={`/notes/${note.id}`}
+              title={note.data.title}
+              date={note.data.date}
+              desc={note.data.desc}
+              tags={note.data.tags}
+              course={note.data.course}
+            />
+          ))}
+        </div>
+      </details>
+    )
+  }
+
+  <p id="empty-filter-msg" class="empty-msg mono" hidden>
+    No notes match this tag.
+  </p>
+</BaseLayout>
+
+<style>
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 32px;
+  }
+
+  .filter-pill {
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s var(--ease-ui);
+  }
+
+  .filter-pill:hover {
+    border-color: var(--border-accent);
+    color: var(--text);
+  }
+
+  .filter-pill.is-active {
+    background: var(--accent-soft);
+    border-color: var(--border-accent);
+    color: var(--accent);
+  }
+
+  .archive-drawer {
+    margin-top: 40px;
+    padding: 0;
+  }
+
+  #main-notes-section[hidden] + .archive-drawer {
+    margin-top: 0;
+  }
+
+  .archive-summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    user-select: none;
+  }
+
+  .archive-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .archive-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .archive-title {
+    font-weight: 600;
+    font-size: 1.02rem;
+  }
+
+  .archive-hint {
+    font-size: 0.74rem;
+    color: var(--text-soft);
+  }
+
+  .archive-grid {
+    padding: 0 22px 22px;
+    border-top: 1px solid var(--border);
+    padding-top: 18px;
+  }
+
+  .empty-msg {
+    margin-top: 24px;
+    color: var(--text-muted);
+    font-size: 0.86rem;
+  }
+
+  @media (max-width: 600px) {
+    .archive-summary {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+  }
+</style>
+
+<script>
+  function setupFilters() {
+    const pills = document.querySelectorAll('.filter-pill');
+    const drawer = document.getElementById('archive-drawer') as HTMLDetailsElement | null;
+    const emptyMsg = document.getElementById('empty-filter-msg');
+    if (!pills.length) return;
+
+    const applyFilter = (tag: string) => {
+      pills.forEach((p) => p.classList.toggle('is-active', p.getAttribute('data-filter') === tag));
+      const cards = document.querySelectorAll('#main-notes-grid > a, #archived-notes-grid > a');
+      let visibleCount = 0;
+      let archiveHits = 0;
+
+      cards.forEach((card) => {
+        const raw = card.getAttribute('data-tags') || '';
+        const tags = raw.split(',').filter(Boolean);
+        const match = tag === 'ALL' || tags.includes(tag);
+        (card as HTMLElement).style.display = match ? '' : 'none';
+        if (match) {
+          visibleCount += 1;
+          if (card.closest('#archived-notes-grid')) archiveHits += 1;
+        }
+      });
+
+      const mainSection = document.getElementById('main-notes-section');
+      const mainHits = Array.from(document.querySelectorAll('#main-notes-grid > a')).filter(
+        (el) => (el as HTMLElement).style.display !== 'none'
+      ).length;
+      if (mainSection) {
+        mainSection.hidden = tag !== 'ALL' && mainHits === 0;
+      }
+      if (drawer && tag !== 'ALL' && archiveHits > 0) {
+        drawer.open = true;
+      }
+      if (drawer && tag !== 'ALL' && archiveHits === 0) {
+        drawer.hidden = true;
+      } else if (drawer) {
+        drawer.hidden = false;
+      }
+      if (emptyMsg) {
+        emptyMsg.hidden = visibleCount > 0;
+      }
+    };
+
+    pills.forEach((pill) => {
+      if ((pill as HTMLElement).dataset.bound) return;
+      (pill as HTMLElement).dataset.bound = '1';
+      pill.addEventListener('click', () => {
+        applyFilter(pill.getAttribute('data-filter') || 'ALL');
+      });
+    });
+  }
+
+  setupFilters();
+  document.addEventListener('astro:page-load', setupFilters);
+</script>

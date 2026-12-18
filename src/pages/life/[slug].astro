@@ -1,0 +1,100 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatDate, withBase } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('life');
+  return entries.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+---
+
+<BaseLayout title={entry.data.title} description={entry.data.desc} showProgress={true}>
+  <article class="life-article reveal reveal-1">
+    <a class="back-link mono" href={withBase('/life')}>← Back to Life</a>
+
+    <header class="life-header">
+      <div class="life-meta mono">
+        <span>{formatDate(entry.data.date)}</span>
+        {entry.data.location && <span class="tag tag-accent">{entry.data.location}</span>}
+      </div>
+      <h1 class="life-title">{entry.data.title}</h1>
+      <p class="life-desc">{entry.data.desc}</p>
+    </header>
+
+    <div class="life-content glass-panel">
+      <div class="prose life-prose">
+        <Content />
+      </div>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .life-article {
+    max-width: 880px;
+    margin: 0 auto;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    transition: color 0.2s var(--ease-ui), transform 0.2s var(--ease-ui);
+  }
+
+  .back-link:hover {
+    color: var(--accent);
+    transform: translateX(-2px);
+  }
+
+  .life-header {
+    margin-bottom: 24px;
+  }
+
+  .life-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.76rem;
+    color: var(--text-soft);
+  }
+
+  .life-title {
+    margin: 10px 0 0;
+    font-size: clamp(1.85rem, 3.6vw, 2.5rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+
+  .life-desc {
+    margin: 10px 0 0;
+    font-size: 1rem;
+    color: var(--text-muted);
+    line-height: 1.65;
+  }
+
+  .life-content {
+    padding: 32px;
+    border-radius: var(--radius-lg);
+  }
+
+  .life-prose {
+    max-width: none;
+  }
+
+  @media (max-width: 600px) {
+    .life-content {
+      padding: 20px 16px;
+    }
+  }
+</style>

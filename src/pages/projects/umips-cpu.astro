@@ -1,0 +1,593 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { withBase } from '../../lib/url';
+
+const specs = [
+  { label: 'DATA / ISA WIDTH', value: '16-bit' },
+  { label: 'REGISTER FILE', value: '8 × 16-bit' },
+  { label: 'INSTRUCTIONS', value: '23 ops' },
+  { label: 'CONTROL SIGNALS', value: '14 signals' },
+];
+
+const isaGroups = [
+  {
+    group: 'System & I/O',
+    code: 'SYS',
+    ops: ['halt', 'li', 'put'],
+    note: 'Freeze PC with halt LED, load immediate, and update HEX display output.',
+  },
+  {
+    group: 'Arithmetic & Logic',
+    code: 'ALU-R',
+    ops: ['add', 'sub', 'and', 'nor'],
+    note: 'Core R-type ALU operations driven by the 3-bit ALUOp control bus.',
+  },
+  {
+    group: 'Immediate',
+    code: 'IMM',
+    ops: ['addi', 'addui'],
+    note: 'Uses SignExt to switch between sign-extended and zero-extended immediates.',
+  },
+  {
+    group: 'Variable Shifts',
+    code: 'SHIFT',
+    ops: ['sllv', 'srlv'],
+    note: 'Logical left and right shifts implemented as dedicated ALU subcircuits.',
+  },
+  {
+    group: 'Multiply & Divide',
+    code: 'HI/LO',
+    ops: ['mul', 'div', 'mfhi', 'mflo'],
+    note: 'Writes results into HI/LO registers and moves them back via dedicated mux selects.',
+  },
+  {
+    group: 'Memory Access',
+    code: 'MEM',
+    ops: ['lw', 'sw'],
+    note: '16-bit RAM load/store controlled by MemRead, MemWrite, and MemToReg.',
+  },
+  {
+    group: 'Branches & Jumps',
+    code: 'CTRL',
+    ops: ['bp', 'bn', 'bx', 'bz', 'j', 'jal', 'jr'],
+    note: 'Conditional branches and register/link jumps steering PCSrc, jrSign, and jalsign.',
+  },
+];
+
+const controlSignals = [
+  { name: 'RegWrite', desc: 'Enables register file write-back (e.g., add, sub, li, lw, jal).' },
+  { name: 'ALUSrc', desc: 'Selects ALU input B: 0 = register Rt, 1 = extended immediate (addi, addui, li).' },
+  { name: 'ALUOp (3-bit)', desc: '000=AND, 001=NOR, 010=ADD, 011=SUB, 100=MUL, 101=DIV, 110=SLLV, 111=SRLV.' },
+  { name: 'MemRead', desc: 'Enables RAM reads during lw.' },
+  { name: 'MemWrite', desc: 'Enables RAM writes during sw.' },
+  { name: 'MemToReg', desc: 'Routes RAM output instead of ALU result to write-back (lw).' },
+  { name: 'PCSrc', desc: 'Selects next PC: 0 = PC+1, 1 = jump or taken branch target.' },
+  { name: 'Halt', desc: 'Freezes PC updates and drives the halt indicator LED.' },
+  { name: 'PutEn', desc: 'Updates the HEX display output register during put.' },
+  { name: 'SignExt', desc: 'Switches immediate extension between sign-extended (addi) and zero-extended.' },
+  { name: 'jrSign', desc: 'Routes jump target address from a register (jr).' },
+  { name: 'jalsign', desc: 'Writes PC+1 to the register file instead of ALU output (jal).' },
+  { name: 'signMFhi', desc: 'Selects the HI register as write-back data (mfhi).' },
+  { name: 'signMFlo', desc: 'Selects the LO register as write-back data (mflo).' },
+];
+
+const modules = [
+  {
+    file: 'umips.circ',
+    subcircuits: ['main', 'Field', 'Control'],
+    summary:
+      'Top-level CPU datapath integrating PC, instruction ROM, RAM, HEX display, Priority Encoder + Mux write-back selector, Field instruction splitter, and Control unit.',
+  },
+  {
+    file: 'ALU.circ',
+    subcircuits: ['main', 'ADD', 'SUB', 'AND', 'NOR', 'SLLV', 'SRLV'],
+    summary:
+      'Modular 16-bit Arithmetic Logic Unit supporting arithmetic, bitwise logic, shifts, plus multiply/divide routing with HI/LO register storage.',
+  },
+  {
+    file: 'RegFile.circ',
+    subcircuits: ['main', 'test'],
+    summary:
+      '8-entry, 16-bit general-purpose register file (3-bit address lines for Rs/Rt) with dual read ports and write-enable control, verified with an embedded test harness.',
+  },
+];
+---
+
+<BaseLayout
+  title="µMIPS 16-bit Micro CPU"
+  description="CS0447 single-cycle 16-bit MIPS-inspired CPU built in Logisim with 23 instructions and 14 control signals."
+  showProgress={true}
+>
+  <article class="cpu-page">
+    <a class="back-link mono" href={withBase('/projects')}>← Back to Projects</a>
+
+    <header class="cpu-header reveal reveal-1">
+      <div class="cpu-badges mono">
+        <span class="tag tag-accent">CS0447 · PROJECT 3</span>
+        <span class="tag">LOGISIM</span>
+        <span class="tag">2026</span>
+      </div>
+      <h1 class="cpu-title">µMIPS 16-bit Micro CPU</h1>
+      <p class="cpu-desc">
+        A single-cycle 16-bit MIPS-inspired processor designed in Logisim from modular circuit
+        blocks — covering instruction decoding, control signal generation, arithmetic & shift ALU
+        operations, HI/LO register handling, RAM access, branching, and HEX display output.
+      </p>
+
+      <div class="specs-grid">
+        {
+          specs.map((spec) => (
+            <div class="spec-card glass-panel">
+              <div class="spec-label mono">{spec.label}</div>
+              <div class="spec-value mono">{spec.value}</div>
+            </div>
+          ))
+        }
+      </div>
+    </header>
+
+    <!-- Datapath Architecture -->
+    <section class="section-block reveal reveal-2">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="section-kicker">01</span>
+          <h2 class="section-title">Datapath Overview</h2>
+        </div>
+        <span class="mono section-sub">PC → Fetch → Decode → Execute → Write-back</span>
+      </div>
+
+      <div class="diagram-panel glass-panel hud-frame">
+        <svg class="datapath-svg" viewBox="0 0 920 290" role="img" aria-label="µMIPS 16-bit CPU datapath block diagram">
+          <defs>
+            <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 8 5 L 0 9 z" class="svg-arrow-head" />
+            </marker>
+            <marker id="arrow-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 8 5 L 0 9 z" class="svg-arrow-head-accent" />
+            </marker>
+          </defs>
+
+          <!-- Main data flow arrows -->
+          <path d="M 102 150 H 134" class="svg-wire" marker-end="url(#arrow-muted)" />
+          <path d="M 224 150 H 256" class="svg-wire" marker-end="url(#arrow-muted)" />
+          <path d="M 358 124 V 66 H 396" class="svg-wire-accent" marker-end="url(#arrow-accent)" />
+          <path d="M 358 150 H 396" class="svg-wire" marker-end="url(#arrow-muted)" />
+          <path d="M 498 150 H 536" class="svg-wire" marker-end="url(#arrow-muted)" />
+          <path d="M 628 150 H 666" class="svg-wire" marker-end="url(#arrow-muted)" />
+          <path d="M 756 150 H 788" class="svg-wire" marker-end="url(#arrow-muted)" />
+
+          <!-- Control bus -->
+          <path d="M 550 66 H 582 V 108" class="svg-wire-ctrl" marker-end="url(#arrow-accent)" />
+          <path d="M 550 66 H 711 V 108" class="svg-wire-ctrl" marker-end="url(#arrow-accent)" />
+          <path d="M 550 66 H 834 V 108" class="svg-wire-ctrl" marker-end="url(#arrow-accent)" />
+
+          <!-- HI/LO branch from ALU -->
+          <path d="M 582 192 V 214" class="svg-wire" marker-end="url(#arrow-muted)" />
+          <path d="M 632 238 H 834 V 192" class="svg-wire" marker-end="url(#arrow-muted)" />
+
+          <!-- Write-back return bus -->
+          <path d="M 834 192 V 268 H 447 V 192" class="svg-wire-accent" marker-end="url(#arrow-accent)" />
+
+          <!-- PC -->
+          <rect x="24" y="114" width="78" height="72" rx="10" class="svg-box" />
+          <text x="63" y="146" text-anchor="middle" class="svg-label">PC</text>
+          <text x="63" y="165" text-anchor="middle" class="svg-sub">PCSrc / Halt</text>
+
+          <!-- ROM -->
+          <rect x="136" y="114" width="88" height="72" rx="10" class="svg-box" />
+          <text x="180" y="146" text-anchor="middle" class="svg-label">ROM</text>
+          <text x="180" y="165" text-anchor="middle" class="svg-sub">16-bit Instr</text>
+
+          <!-- Field Splitter -->
+          <rect x="258" y="114" width="100" height="72" rx="10" class="svg-box" />
+          <text x="308" y="145" text-anchor="middle" class="svg-label">Field</text>
+          <text x="308" y="164" text-anchor="middle" class="svg-sub" font-size="8.8">Op/Rs/Rt/Imm</text>
+
+          <!-- Control Unit -->
+          <rect x="398" y="34" width="152" height="60" rx="10" class="svg-box-accent" />
+          <text x="474" y="61" text-anchor="middle" class="svg-label-accent">Control Unit</text>
+          <text x="474" y="79" text-anchor="middle" class="svg-sub">14 Control Signals</text>
+
+          <!-- RegFile -->
+          <rect x="398" y="114" width="100" height="72" rx="10" class="svg-box" />
+          <text x="448" y="145" text-anchor="middle" class="svg-label">RegFile</text>
+          <text x="448" y="164" text-anchor="middle" class="svg-sub">8 × 16-bit</text>
+
+          <!-- ALU -->
+          <rect x="538" y="114" width="90" height="72" rx="10" class="svg-box-accent" />
+          <text x="583" y="145" text-anchor="middle" class="svg-label-accent">ALU</text>
+          <text x="583" y="164" text-anchor="middle" class="svg-sub">ALUOp (3-bit)</text>
+
+          <!-- HI / LO -->
+          <rect x="534" y="216" width="98" height="40" rx="8" class="svg-box" />
+          <text x="583" y="241" text-anchor="middle" class="svg-sub-strong">HI / LO Regs</text>
+
+          <!-- RAM -->
+          <rect x="668" y="114" width="88" height="72" rx="10" class="svg-box" />
+          <text x="712" y="145" text-anchor="middle" class="svg-label">RAM</text>
+          <text x="712" y="164" text-anchor="middle" class="svg-sub">lw / sw</text>
+
+          <!-- Write-back Mux -->
+          <rect x="790" y="114" width="96" height="72" rx="10" class="svg-box" />
+          <text x="838" y="144" text-anchor="middle" class="svg-label">WB Mux</text>
+          <text x="838" y="163" text-anchor="middle" class="svg-sub">Priority Enc</text>
+
+          <!-- Labels -->
+          <text x="640" y="284" text-anchor="middle" class="svg-caption">Write-Back Bus → RegFile (ALU / RAM / HI / LO / PC+1 / Immediate)</text>
+        </svg>
+
+        <p class="diagram-note">
+          Each clock cycle fetches a 16-bit instruction from ROM via <code>PC</code>. The
+          <code>Field</code> subcircuit splits Opcode, <code>Rs</code>, <code>Rt</code>,
+          <code>Func</code>, <code>Subop</code>, and Immediate fields to drive control signals and
+          register reads. The ALU output, RAM data, <code>HI/LO</code> registers, <code>PC+1</code>,
+          and extended immediate feed a Priority Encoder + Multiplexer for write-back selection.
+        </p>
+      </div>
+    </section>
+
+    <!-- Instruction Set -->
+    <section class="section-block reveal reveal-3">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="section-kicker">02</span>
+          <h2 class="section-title">Supported Instruction Set (23)</h2>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        {
+          isaGroups.map((item) => (
+            <div class="isa-card glass-panel">
+              <div class="isa-head">
+                <span class="isa-title">{item.group}</span>
+                <span class="tag mono">{item.code}</span>
+              </div>
+              <div class="isa-ops">
+                {item.ops.map((op) => (
+                  <code class="op-pill">{op}</code>
+                ))}
+              </div>
+              <p class="isa-note">{item.note}</p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- Control Signals -->
+    <section class="section-block reveal reveal-4">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="section-kicker">03</span>
+          <h2 class="section-title">Control Signals (14)</h2>
+        </div>
+      </div>
+
+      <div class="table-wrap glass-panel">
+        <table class="ctrl-table">
+          <thead>
+            <tr class="mono">
+              <th>SIGNAL</th>
+              <th>FUNCTION</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              controlSignals.map((sig) => (
+                <tr>
+                  <td>
+                    <code class="sig-name">{sig.name}</code>
+                  </td>
+                  <td>{sig.desc}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Circuit Modules -->
+    <section class="section-block reveal reveal-4">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="section-kicker">04</span>
+          <h2 class="section-title">Logisim Circuit Modules</h2>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        {
+          modules.map((mod) => (
+            <div class="mod-card glass-panel">
+              <div class="mod-file mono">{mod.file}</div>
+              <p class="mod-summary">{mod.summary}</p>
+              <div class="mod-subs">
+                {mod.subcircuits.map((sub) => (
+                  <span class="tag">{sub}</span>
+                ))}
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+  </article>
+</BaseLayout>
+
+<style>
+  .cpu-page {
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    transition: color 0.2s var(--ease-ui), transform 0.2s var(--ease-ui);
+  }
+
+  .back-link:hover {
+    color: var(--accent);
+    transform: translateX(-2px);
+  }
+
+  .cpu-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .cpu-title {
+    margin: 0;
+    font-size: clamp(2rem, 3.8vw, 2.75rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+
+  .cpu-desc {
+    margin: 14px 0 0;
+    max-width: 68ch;
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--text-muted);
+  }
+
+  .specs-grid {
+    margin-top: 26px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .spec-card {
+    padding: 16px 18px;
+  }
+
+  .spec-label {
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    color: var(--text-soft);
+  }
+
+  .spec-value {
+    margin-top: 6px;
+    font-size: 1.18rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .section-sub {
+    font-size: 0.74rem;
+    color: var(--text-soft);
+  }
+
+  .diagram-panel {
+    padding: 24px;
+  }
+
+  .datapath-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .svg-box {
+    fill: var(--bg-subtle);
+    stroke: var(--border-strong);
+    stroke-width: 1.3;
+  }
+
+  .svg-box-accent {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+    stroke-width: 1.5;
+  }
+
+  .svg-wire {
+    fill: none;
+    stroke: var(--text-soft);
+    stroke-width: 1.5;
+  }
+
+  .svg-wire-accent {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.5;
+  }
+
+  .svg-wire-ctrl {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.2;
+    stroke-dasharray: 4 4;
+  }
+
+  .svg-arrow-head {
+    fill: var(--text-soft);
+  }
+
+  .svg-arrow-head-accent {
+    fill: var(--accent);
+  }
+
+  .svg-label {
+    fill: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .svg-label-accent {
+    fill: var(--accent);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .svg-sub {
+    fill: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+  }
+
+  .svg-sub-strong {
+    fill: var(--text);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .svg-caption {
+    fill: var(--text-soft);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+  }
+
+  .diagram-note {
+    margin: 16px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    font-size: 0.9rem;
+    line-height: 1.68;
+    color: var(--text-muted);
+  }
+
+  .diagram-note code {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+  }
+
+  .isa-card,
+  .mod-card {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .isa-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .isa-title {
+    font-weight: 600;
+    font-size: 0.98rem;
+  }
+
+  .isa-ops {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .op-pill {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid var(--border-accent);
+  }
+
+  .isa-note,
+  .mod-summary {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: var(--radius-md);
+  }
+
+  .ctrl-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+
+  .ctrl-table th,
+  .ctrl-table td {
+    text-align: left;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ctrl-table thead th {
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    color: var(--text-soft);
+    background: var(--bg-subtle);
+  }
+
+  .ctrl-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .sig-name {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .mod-file {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .mod-subs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 6px;
+  }
+
+  @media (max-width: 720px) {
+    .specs-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .diagram-panel {
+      padding: 16px;
+    }
+  }
+</style>

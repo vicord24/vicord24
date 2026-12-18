@@ -1,0 +1,126 @@
+---
+import type { ProjectItem } from '../data/projects';
+import { withBase } from '../lib/url';
+
+interface Props {
+  project: ProjectItem;
+}
+
+const { project } = Astro.props;
+const targetHref = project.repoUrl || (project.href ? withBase(project.href) : undefined);
+const isExternal = Boolean(project.repoUrl);
+---
+
+<article class:list={['project-card glass-panel glass-interactive', project.status === 'Slot' && 'is-slot']}>
+  <div class="card-top mono">
+    <span class="project-code">
+      {project.code} · {project.course ? `${project.course} · ` : ''}{project.year}
+    </span>
+    <span class:list={['project-status', project.status === 'Active' && 'is-active', project.status === 'Completed' && 'is-shipped']}>
+      {project.status === 'Active' ? 'ACTIVE' : project.status === 'Completed' ? 'SHIPPED' : 'TEMPLATE'}
+    </span>
+  </div>
+
+  <h3 class="project-title">
+    {targetHref ? (
+      <a
+        href={targetHref}
+        target={isExternal ? '_blank' : undefined}
+        rel={isExternal ? 'noopener noreferrer' : undefined}
+      >
+        {project.title}
+        <span class="arrow" aria-hidden="true">{isExternal ? '↗' : '→'}</span>
+      </a>
+    ) : (
+      project.title
+    )}
+  </h3>
+
+  <p class="project-summary">{project.summary}</p>
+
+  <div class="project-tags">
+    {project.stack.map((tech) => <span class="tag">{tech}</span>)}
+  </div>
+</article>
+
+<style>
+  .project-card {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+  }
+
+  .project-card.is-slot {
+    border-style: dashed;
+  }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: var(--text-soft);
+  }
+
+  .project-status {
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+  }
+
+  .project-status.is-active,
+  .project-status.is-shipped {
+    color: var(--accent);
+    border-color: var(--border-accent);
+    background: var(--accent-soft);
+  }
+
+  .project-title {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .project-title a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 0.2s var(--ease-ui);
+  }
+
+  .project-title a:hover {
+    color: var(--accent);
+  }
+
+  .arrow {
+    font-size: 0.85em;
+    color: var(--text-soft);
+    transition: transform 0.2s var(--ease-ui), color 0.2s var(--ease-ui);
+  }
+
+  .project-card:hover .arrow {
+    color: var(--accent);
+    transform: translate(2px, -2px);
+  }
+
+  .project-summary {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.62;
+    color: var(--text-muted);
+    flex: 1;
+  }
+
+  .project-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+</style>
